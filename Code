@@ -1,0 +1,121 @@
+from random import shuffle
+import time
+
+card_values = {
+    'Ace': 11, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5, 
+    'Six': 6, 'Seven': 7, 'Eight': 8, 'Nine': 9, 'Ten': 10, 
+    'Jack': 10, 'Queen': 10, 'King': 10
+} 
+
+initial_amount = 1000
+deck = list(card_values.keys()) * 4
+shuffle(deck)
+
+def get_card():
+    card_name = deck.pop()
+    return card_name, card_values[card_name] 
+
+def bet_counter(bet_amount):
+    return initial_amount - bet_amount
+
+def player_turn(current_score, current_bet, total_money):
+    playing = True
+    while playing:
+        if current_score >= 10:
+            choice = input(f'\nscore: {current_score} (Bet: ${current_bet}). What would you like to do? [hit/stand/double]: ').lower()
+        else:
+            choice = input(f'\nscore: {current_score} (Bet: ${current_bet}). What would you like to do? [hit/stand]: ').lower()
+    
+        if choice == 'hit':
+            new_card, new_val = get_card()
+            current_score += new_val
+            print(f'You got {new_card} ({new_val}) [Total: {current_score}]')
+            if current_score > 21:
+                print('BUST!!')
+                return 0, current_bet  
+            elif current_score == 21:
+                print('BLACKJACK!!')
+                return 21, current_bet
+        
+        elif choice == 'stand':
+            print(f'You stood at {current_score}')
+            return current_score, current_bet
+            
+        elif choice == 'double':
+            if current_bet * 2 > total_money:
+                print(f"Insufficient balance! You need ${current_bet * 2} but have ${total_money}.")
+                continue
+
+            current_bet = current_bet * 2 
+            new_card, new_val = get_card()
+            current_score += new_val
+            print(f"Double Down! New Bet: ${current_bet}")
+            print(f'You got {new_card} ({new_val}) [Total: {current_score}]')
+
+            if current_score > 21:
+                print('BUST!')
+                return 0, current_bet
+            else:
+                return current_score, current_bet
+
+def banker_turn(current_score):
+    print("\n{***** Banker's Turn *****}")
+    while current_score < 17:
+        new_card, new_val = get_card()
+        current_score += new_val
+        time.sleep(2)
+        print(f"Banker drew {new_card} ({new_val}). New Total: {current_score}")
+        
+        if current_score > 21:
+            print("Banker BUSTS! You win!")
+            return 0  
+            
+    print(f"Banker stands at {current_score}")
+    return current_score
+
+
+print(f"Current Balance: {initial_amount}")
+bet = int(input('Place your bet: '))
+print(f"[Remaining Balance if you lose: {bet_counter(bet)}]")
+      
+banker_card, banker_score = get_card()
+print(f'\nBanker shows: {banker_card}')
+
+player_card, player_score = get_card() 
+print(f'You got: {player_card} (Total: {player_score})')
+
+
+final_score, final_bet = player_turn(player_score, bet, initial_amount)
+time.sleep(2)
+
+print("\n{***** Round Over *****}")
+time.sleep(2)
+print(f"Final Player Score: {final_score}")
+
+if final_score == 0:
+    print(f"You busted! You lost ${final_bet}.")
+    initial_amount -= final_bet
+else:
+    final_banker_score = banker_turn(banker_score)
+    
+    if final_banker_score == 0:
+        print(f"Banker Busted. You won ${final_bet}!")
+        initial_amount += final_bet
+
+    elif final_score > final_banker_score:
+        if final_score == 21:
+            winnings = int(final_bet * 1.5)
+            initial_amount += winnings
+            print(f"BLACKJACK!! You ({final_score}) beat Banker ({final_banker_score}). Payout 3:2. You won ${winnings}!")
+        else:
+            initial_amount += final_bet
+            print(f"You ({final_score}) beat Banker ({final_banker_score}). You won ${final_bet}!")
+
+    elif final_score < final_banker_score:
+        print(f"Banker ({final_banker_score}) beat You ({final_score}). You lost ${final_bet}.")
+        initial_amount -= final_bet
+
+    else:
+        print("PUSH!! . Bet returned.")
+
+print(f"\nFinal Wallet Balance: ${initial_amount}")
